@@ -9,6 +9,7 @@ const invalidTimestamp = '请输入有效时间戳（本地年份 0001–9999）
 export default function TimestampTool() {
   const [unit, setUnit] = useState<TimestampUnit>('seconds')
   const [value, setValue] = useState(() => String(Math.floor(Date.now() / 1000)))
+  const [confirmed, setConfirmed] = useState(true)
   const [date, setDate] = useState(() => localDate(Number(value) * 1000))
   const [original, setOriginal] = useState<{ local: string; time: number } | null>(() => ({ local: date, time: Number(value) * 1000 }))
   const [error, setError] = useState('')
@@ -23,16 +24,17 @@ export default function TimestampTool() {
   const timestampToDate = () => {
     const next = readTimestamp(value, unit)
     if (next === null) return setError(invalidTimestamp)
+    setConfirmed(true)
     acceptInstant(next)
   }
   const dateToTimestamp = () => {
     if (time === null) return setError(local.error || '该本地时间出现多次，请选择 UTC 偏移以确定时刻。')
-    setValue(String(unit === 'seconds' ? time / 1000 : time)); setOriginal({ local: date, time }); setError('')
+    setValue(String(unit === 'seconds' ? time / 1000 : time)); setConfirmed(true); setOriginal({ local: date, time }); setError('')
   }
-  const now = () => { const next = Date.now(); setValue(String(unit === 'seconds' ? next / 1000 : next)); acceptInstant(next) }
+  const now = () => { const next = Date.now(); setValue(String(unit === 'seconds' ? next / 1000 : next)); setConfirmed(true); acceptInstant(next) }
   const changeUnit = (next: TimestampUnit) => {
     if (next === unit) return
-    const instant = readTimestamp(value, unit)
+    const instant = confirmed ? readTimestamp(value, unit) : null
     if (instant !== null) setValue(String(next === 'seconds' ? instant / 1000 : instant))
     else if (error === invalidTimestamp && readTimestamp(value, next) !== null) setError('')
     setUnit(next)
@@ -44,7 +46,7 @@ export default function TimestampTool() {
         <section className="workbench-card" aria-labelledby="timestamp-number-heading">
           <h2 id="timestamp-number-heading">数值转换</h2>
           <div className="timestamp-number-fields">
-            <label className="workbench-field" htmlFor="timestamp-value">时间戳<input id="timestamp-value" inputMode="decimal" value={value} onChange={e => { setValue(e.target.value); setOriginal(null); setError('') }} /></label>
+            <label className="workbench-field" htmlFor="timestamp-value">时间戳<input id="timestamp-value" inputMode="decimal" value={value} onChange={e => { setValue(e.target.value); setConfirmed(false); setOriginal(null); setError('') }} /></label>
             <label className="workbench-field" htmlFor="timestamp-unit">单位<select id="timestamp-unit" value={unit} onChange={e => changeUnit(e.target.value as TimestampUnit)}><option value="seconds">秒</option><option value="milliseconds">毫秒</option></select></label>
           </div>
           <div className="workbench-toolbar"><Button variant="primary" onClick={timestampToDate}>时间戳转时间</Button></div>
